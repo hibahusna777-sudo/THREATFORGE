@@ -1,0 +1,263 @@
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+
+import { Badge, Label, Panel, ProgressBar, Screen, SectionHeading, TeamMark } from '@/components/ForgeUI';
+import { colors } from '@/constants/Theme';
+
+const achievements = [
+  { initials: '01', title: 'First Steps', detail: 'Complete your first exercise', color: colors.blue },
+  { initials: 'FO', title: 'Forensic Eye', detail: 'Review an evidence scenario', color: colors.green },
+  { initials: 'CT', title: 'Cross-Team Thinker', detail: 'Explore three learning tracks', color: colors.purple },
+];
+
+export default function ProfileScreen() {
+  const { width } = useWindowDimensions();
+  const isWide = width >= 760;
+
+  return (
+    <Screen
+      eyebrow="OPERATOR RECORD"
+      title="Profile"
+      description="A snapshot of your training progress. All profile details and achievements below are demo data.">
+      <Panel style={styles.profileCard}>
+        <View style={styles.identity}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>OP</Text>
+          </View>
+          <View style={styles.identityCopy}>
+            <Label color={colors.purple}>DEMO OPERATOR</Label>
+            <Text style={styles.operatorName}>Alex Morgan</Text>
+            <Text style={styles.memberSince}>Training profile · Demo account</Text>
+          </View>
+          <Badge color={colors.purple}>LEVEL 08</Badge>
+        </View>
+        <View style={styles.profileDivider} />
+        <View style={styles.stats}>
+          <Stat label="EXPERIENCE" value="2,450" suffix="XP" />
+          <View style={styles.statDivider} />
+          <Stat label="MISSIONS" value="12" suffix="completed" />
+          <View style={styles.statDivider} />
+          <Stat label="ACHIEVEMENTS" value="3" suffix="earned" />
+        </View>
+      </Panel>
+
+      <View style={[styles.progressGrid, isWide && styles.progressGridWide]}>
+        <View style={styles.growthColumn}>
+          <SectionHeading title="Level progress" detail="DEMO DATA" />
+          <Panel style={styles.progressPanel}>
+            <View style={styles.progressHeading}>
+              <View>
+                <Label>LEVEL 08</Label>
+                <Text style={styles.progressTitle}>Security Analyst</Text>
+              </View>
+              <Text style={styles.xpValue}>2,450 <Text style={styles.xpUnit}>XP</Text></Text>
+            </View>
+            <ProgressBar progress={68} color={colors.purple} />
+            <Text style={styles.progressCaption}>1,150 XP to Level 09</Text>
+          </Panel>
+        </View>
+        <View style={styles.growthColumn}>
+          <SectionHeading title="Your focus" detail="DEMO TRACK" />
+          <Panel style={styles.focusPanel}>
+            <TeamMark label="BT" color={colors.blue} size={42} />
+            <View style={styles.focusCopy}>
+              <Text style={styles.focusTitle}>Blue Team</Text>
+              <Text style={styles.focusDetail}>Defensive operations</Text>
+            </View>
+            <Text style={styles.focusArrow}>→</Text>
+          </Panel>
+        </View>
+      </View>
+
+      <SectionHeading title="Achievements" detail="3 DEMO BADGES" />
+      <View style={[styles.achievementList, isWide && styles.achievementListWide]}>
+        {achievements.map((achievement) => (
+          <Panel key={achievement.title} style={[styles.achievementCard, isWide && styles.achievementCardWide]}>
+            <TeamMark label={achievement.initials} color={achievement.color} size={42} />
+            <View style={styles.achievementCopy}>
+              <Text style={styles.achievementTitle}>{achievement.title}</Text>
+              <Text style={styles.achievementDetail}>{achievement.detail}</Text>
+            </View>
+            <Text style={[styles.earned, { color: achievement.color }]}>EARNED</Text>
+          </Panel>
+        ))}
+      </View>
+    </Screen>
+  );
+}
+
+function Stat({ label, value, suffix }: { label: string; value: string; suffix: string }) {
+  return (
+    <View style={styles.stat}>
+      <Label>{label}</Label>
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statSuffix}>{suffix}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  profileCard: {
+    padding: 20,
+  },
+  identity: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  avatar: {
+    width: 56,
+    height: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#514470',
+    borderRadius: 18,
+    backgroundColor: '#28213A',
+  },
+  avatarText: {
+    color: colors.purple,
+    fontSize: 17,
+    fontWeight: '800',
+  },
+  identityCopy: {
+    flex: 1,
+    marginLeft: 13,
+  },
+  operatorName: {
+    marginTop: 5,
+    color: colors.text,
+    fontSize: 19,
+    fontWeight: '700',
+  },
+  memberSince: {
+    marginTop: 4,
+    color: colors.muted,
+    fontSize: 10,
+  },
+  profileDivider: {
+    height: 1,
+    marginVertical: 17,
+    backgroundColor: colors.border,
+  },
+  stats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  stat: {
+    flex: 1,
+  },
+  statDivider: {
+    width: 1,
+    height: 34,
+    marginHorizontal: 10,
+    backgroundColor: colors.border,
+  },
+  statValue: {
+    marginTop: 8,
+    color: colors.text,
+    fontSize: 20,
+    fontWeight: '700',
+  },
+  statSuffix: {
+    marginTop: 2,
+    color: colors.muted,
+    fontSize: 10,
+  },
+  progressGrid: {
+    gap: 14,
+  },
+  progressGridWide: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+  },
+  growthColumn: {
+    flex: 1,
+  },
+  progressPanel: {
+    minHeight: 126,
+    justifyContent: 'center',
+  },
+  progressHeading: {
+    marginBottom: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  progressTitle: {
+    marginTop: 5,
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  xpValue: {
+    color: colors.text,
+    fontSize: 18,
+    fontWeight: '800',
+  },
+  xpUnit: {
+    color: colors.muted,
+    fontSize: 10,
+    fontWeight: '600',
+  },
+  progressCaption: {
+    marginTop: 9,
+    color: colors.muted,
+    fontSize: 10,
+  },
+  focusPanel: {
+    minHeight: 126,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  focusCopy: {
+    flex: 1,
+    marginLeft: 12,
+  },
+  focusTitle: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  focusDetail: {
+    marginTop: 4,
+    color: colors.muted,
+    fontSize: 11,
+  },
+  focusArrow: {
+    color: colors.blue,
+    fontSize: 16,
+  },
+  achievementList: {
+    gap: 10,
+  },
+  achievementListWide: {
+    flexDirection: 'row',
+  },
+  achievementCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 14,
+  },
+  achievementCardWide: {
+    flex: 1,
+  },
+  achievementCopy: {
+    flex: 1,
+    marginLeft: 11,
+  },
+  achievementTitle: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  achievementDetail: {
+    marginTop: 4,
+    color: colors.muted,
+    fontSize: 10,
+  },
+  earned: {
+    fontSize: 8,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+});

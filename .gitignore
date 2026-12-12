@@ -1,0 +1,102 @@
+# Python environments and bytecode
+/.venv/
+/.venv-1/
+__pycache__/
+*.py[cod]
+*.pyc
+
+# Local game progress
+threatforge_save.json
+threatforge_profiles.json
+/player_saves/
+
+# Mobile dependencies and generated output
+/mobile-app/node_modules/
+/mobile-app/.expo/
+/mobile-app/dist/
+
+# Environment files and local secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+!**/.env.example
+!**/.env.*.example
+secrets/
+**/.secrets
+**/.secrets.*
+**/*.secret
+**/*.secret.*
+**/secrets.json
+**/secrets.*.json
+**/secrets.yaml
+**/secrets.yml
+**/secrets.toml
+**/secrets.ini
+**/secrets.cfg
+**/secrets.properties
+**/credentials.json
+**/credentials.*.json
+**/credentials.yaml
+**/credentials.yml
+**/credentials.toml
+**/credentials.ini
+**/credentials.cfg
+**/credentials.properties
+**/config.local.json
+**/config.local.yaml
+**/config.local.yml
+**/config.local.toml
+**/config.local.ini
+**/config.local.cfg
+*.pem
+*.key
+*.p8
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.mobileprovision
+
+# Temporary files, logs, and generated caches
+*.log
+*.log.*
+*.tmp
+*.temp
+*.swp
+*.swo
+*.cache
+*.bak
+.DS_Store
+Thumbs.db
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.tsbuildinfo
+
+# Pygbag environment
+/.pygbag-venv/
+
+# Browser generated files
+/browser-build/__pycache__/
+/browser-build/build/
+/browser-build/*.backup-*
+
+# Root and project backups
+*.backup-*
+*.bak
+
+# Python caches
+**/__pycache__/
+*.py[cod]
+
+# Local editor and tool caches
+.vscode/
+.idea/
+.claude/
+
+# Local backup archives
+/browser-build-backup-*.zip
