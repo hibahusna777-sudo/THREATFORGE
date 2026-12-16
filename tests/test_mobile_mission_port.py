@@ -144,6 +144,7 @@ class MobileMissionPortTests(unittest.TestCase):
         game.mission_deadline = pygame.time.get_ticks() - 1
         game.check_mission_timer()
         self.assertEqual(game.mission_outcome, "failed")
+        self.assertEqual(game.last_result["outcome"], "failed")
         self.assertNotIn("A01", game.completed)
         self.assertEqual(game.store_credits, 250)
 

@@ -1343,6 +1343,8 @@ def finish_mission(outcome="complete"):
         last_result = {"title": mission["title"], "id": mission["id"]}
         play_sound("fail")
         set_page("mission_failed")
+    last_result["outcome"] = outcome
+    last_result["finished_at"] = now
 
 
 def check_mission_timer():
@@ -2343,7 +2345,12 @@ def draw_footer_strip(surface, fonts, ticks):
     draw_voice_bars(surface, 104, 874, 7, ticks, talking)
     pygame.draw.line(surface, (40, 100, 210), (182, 832), (182, 888), 1)
     draw_text(surface, fonts["tiny"], tag, GOLD, (200, 828))
-    typewriter(surface, fonts["small"], "dock", text, WHITE, 200, 850, 940, 22, 2)
+    result_outcome = last_result.get("outcome") if current_page in ("completion", "mission_failed") else None
+    show_result_trophy = result_outcome in ("complete", "failed")
+    typewriter(surface, fonts["small"], "dock", text, WHITE, 200, 850,
+               870 if show_result_trophy else 940, 22, 2)
+    if show_result_trophy:
+        draw_result_trophy(surface, (1120, 860), ticks, result_outcome)
     neon_button(surface, (1168, 842, 122, 36), "Next Tip", fonts["tiny"], CYAN, "nova_next", ticks)
     neon_button(surface, (1306, 842, 122, 36), language_label(), fonts["tiny"], PURPLE, "nova_lang", ticks)
     neon_button(surface, (1444, 842, 132, 36), "ESC : BACK", fonts["tiny"], BLUE, "go_back", ticks)
@@ -2670,6 +2677,42 @@ def draw_quick_tools(surface, fonts):
         add_hitbox(f"quicktool:{index}", button)
 
 
+def draw_result_trophy(surface, center, ticks, outcome):
+    """Draw the animated cup in the result footer without changing mission state."""
+    if outcome not in ("complete", "failed"):
+        return
+    icon = pygame.Surface((56, 56), pygame.SRCALPHA)
+    color = GOLD if outcome == "complete" else (255, 170, 72)
+    motion = options.get("MOTION", True)
+    if outcome == "complete":
+        angle = (ticks % 1200) * 0.3 if motion else 0
+    else:
+        angle = math.sin(ticks * 0.012) * 7 if motion else 0
+
+    pygame.draw.lines(icon, color, False, [(15, 13), (8, 13), (8, 23), (17, 27)], 3)
+    pygame.draw.lines(icon, color, False, [(41, 13), (48, 13), (48, 23), (39, 27)], 3)
+    bowl = [(14, 9), (42, 9), (39, 27), (33, 33), (23, 33), (17, 27)]
+    pygame.draw.polygon(icon, color, bowl)
+    pygame.draw.polygon(icon, (255, 235, 170), bowl, 2)
+    pygame.draw.line(icon, (255, 235, 170), (16, 11), (40, 11), 2)
+    pygame.draw.rect(icon, color, (26, 33, 4, 10), border_radius=1)
+    pygame.draw.polygon(icon, color, [(20, 43), (36, 43), (40, 48), (16, 48)])
+    pygame.draw.line(icon, (255, 235, 170), (19, 44), (37, 44), 2)
+
+    if outcome == "failed":
+        face = (40, 25, 16)
+        pygame.draw.circle(icon, face, (23, 20), 2)
+        pygame.draw.circle(icon, face, (33, 20), 2)
+        pygame.draw.lines(icon, face, False, [(23, 28), (28, 25), (33, 28)], 2)
+        tear_offset = (ticks // 190) % 4 if motion else 1
+        tear_y = 18 + tear_offset
+        pygame.draw.polygon(icon, CYAN, [
+            (37, tear_y - 3), (34, tear_y + 2), (37, tear_y + 5), (40, tear_y + 2)
+        ])
+    rotated = pygame.transform.rotate(icon, angle)
+    surface.blit(rotated, rotated.get_rect(center=center))
+
+
 def draw_home_footer(surface, fonts, ticks):
     pygame.draw.rect(surface, (4, 10, 30), (0, 814, SCREEN_WIDTH, 86))
     pygame.draw.line(surface, (50, 110, 230), (0, 814), (SCREEN_WIDTH, 814), 2)
@@ -2677,7 +2720,12 @@ def draw_home_footer(surface, fonts, ticks):
     if achievement_link.collidepoint(mouse_pos):
         pygame.draw.rect(surface, (18, 38, 92), achievement_link, border_radius=8)
         pygame.draw.rect(surface, GOLD, achievement_link, 1, border_radius=8)
-    draw_icon(surface, "achievements", 62, 856, GOLD, 24, 3)
+    result_outcome = last_result.get("outcome")
+    result_age = ticks - last_result.get("finished_at", ticks)
+    if result_outcome in ("complete", "failed") and 0 <= result_age <= 5000:
+        draw_result_trophy(surface, (62, 856), ticks, result_outcome)
+    else:
+        draw_icon(surface, "achievements", 62, 856, GOLD, 24, 3)
     draw_text(surface, fonts["body"], "Your Achievements", GOLD, (112, 832))
     unlocked = unlocked_achievements()
     draw_text(surface, fonts["tiny"], f"{len(unlocked)} Achievements Unlocked", WHITE, (112, 862))

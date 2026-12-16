@@ -44,6 +44,7 @@ class GameplayTests(unittest.TestCase):
                                   if item["id"] == "A01")
         game.mission = None
         game.mission_outcome = ""
+        game.last_result = {}
         game.phase_idx = 0
         game.step_idx = 0
         game.mission_deadline = 0
@@ -94,6 +95,58 @@ class GameplayTests(unittest.TestCase):
         game.current_page = "gameplay"
         game.options["MOTION"] = False
         self.assertEqual(game.gameplay_motion_ticks(1000), 1000)
+
+    def test_result_trophy_spins_on_win_and_cries_on_loss(self):
+        def render(outcome, ticks):
+            surface = pygame.Surface((96, 96), pygame.SRCALPHA)
+            game.draw_result_trophy(surface, (48, 48), ticks, outcome)
+            return surface
+
+        game.options["MOTION"] = True
+        win_start = render("complete", 0)
+        win_turn = render("complete", 300)
+        self.assertNotEqual(
+            pygame.image.tobytes(win_start, "RGBA"),
+            pygame.image.tobytes(win_turn, "RGBA"),
+        )
+
+        loss_frame = render("failed", 0)
+        self.assertTrue(any(
+            loss_frame.get_at((x, y))[:3] == game.CYAN
+            for x in range(loss_frame.get_width())
+            for y in range(loss_frame.get_height())
+        ))
+
+        game.options["MOTION"] = False
+        still_start = render("complete", 0)
+        still_later = render("complete", 300)
+        self.assertEqual(
+            pygame.image.tobytes(still_start, "RGBA"),
+            pygame.image.tobytes(still_later, "RGBA"),
+        )
+
+    def test_result_and_recent_home_footers_show_the_outcome_trophy(self):
+        for page, outcome in (("completion", "complete"), ("mission_failed", "failed")):
+            with self.subTest(page=page):
+                game.current_page = page
+                game.last_result = {"outcome": outcome, "finished_at": 1000}
+                with patch.object(game, "draw_result_trophy") as draw_trophy:
+                    game.draw_footer_strip(self.canvas, self.fonts, 1200)
+                draw_trophy.assert_called_once_with(
+                    self.canvas, (1120, 860), 1200, outcome)
+
+        game.current_page = "home"
+        game.last_result = {"outcome": "complete", "finished_at": 1000}
+        with patch.object(game, "draw_result_trophy") as draw_trophy:
+            game.draw_home_footer(self.canvas, self.fonts, 2000)
+        draw_trophy.assert_called_once_with(
+            self.canvas, (62, 856), 2000, "complete")
+
+        with patch.object(game, "draw_result_trophy") as draw_trophy, \
+                patch.object(game, "draw_icon", wraps=game.draw_icon) as draw_icon:
+            game.draw_home_footer(self.canvas, self.fonts, 7000)
+        draw_trophy.assert_not_called()
+        draw_icon.assert_any_call(self.canvas, "achievements", 62, 856, game.GOLD, 24, 3)
 
     def test_ctrl_v_pastes_and_runs_zphisher_only_in_the_simulated_mission(self):
         lesson = next(item for item in game.MISSIONS if item["id"] == "L02")
@@ -247,6 +300,7 @@ class GameplayTests(unittest.TestCase):
         self.assertEqual(game.mission_outcome, "complete")
         self.assertIn(mission["id"], game.completed)
         self.assertGreater(game.player_xp, 0)
+        self.assertEqual(game.last_result["outcome"], "complete")
 
     def test_mission_registry_has_unique_ids_and_complete_steps(self):
         mission_ids = [mission.get("id") for mission in game.MISSIONS]
