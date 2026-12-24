@@ -16,6 +16,7 @@ import random
 import shutil
 import subprocess
 import sys
+import time
 
 import pygame
 
@@ -32,6 +33,12 @@ PROFILE_SAVE_DIR = os.path.join(BASE_DIR, "player_saves")
 ASSET_DIR = os.path.join(BASE_DIR, "assets")
 FONT_FILE = os.path.join(ASSET_DIR, "fonts", "SpaceMono-Regular.ttf")
 USE_MONO_FONT = False
+
+BROWSER_STORAGE_PREFIX = "threatforge:v1:"
+BROWSER_SAVE_KEY = BROWSER_STORAGE_PREFIX + "threatforge_save.json"
+BROWSER_PROFILES_KEY = BROWSER_STORAGE_PREFIX + "threatforge_profiles.json"
+BROWSER_PLAYER_KEY_PREFIX = BROWSER_STORAGE_PREFIX + "player_saves/player_"
+BROWSER_CORRUPT_KEY_PREFIX = BROWSER_STORAGE_PREFIX + "corrupt:"
 
 WHITE = (255, 255, 255)  # true white for primary UI text
 MUTED = (187, 207, 236)
@@ -713,6 +720,8 @@ profile_input = ""
 profile_input_focused = True
 profile_error = ""
 profile_registry_error = False
+browser_persistence_error = ""
+browser_persistence_pending_keys = set()
 
 mission_track = "hack"
 selected_index = 0
@@ -856,6 +865,234 @@ def priority_for(m):
     return "Critical", GOLD
 
 
+def get_browser_storage():
+    global browser_persistence_error
+    if sys.platform not in ("emscripten", "wasi"):
+        return None
+    try:
+        import platform as browser_platform
+        storage = browser_platform.window.localStorage
+        return storage
+    except Exception as error:
+        browser_persistence_error = "Browser storage is unavailable."
+        if "toast" in globals():
+            toast["text"] = "Progress saved in this session, but browser persistence is unavailable."
+            toast["until"] = pygame.time.get_ticks() + 7000
+        return None
+
+
+def notify_browser_persistence_error(detail, key=None):
+    global browser_persistence_error
+    browser_persistence_error = detail
+    if key:
+        browser_persistence_pending_keys.add(key)
+    if "toast" in globals():
+        toast["text"] = detail
+        toast["until"] = pygame.time.get_ticks() + 7000
+
+
+def browser_json_text(value):
+    if value is None:
+        return None
+    if isinstance(value, (bytes, bytearray)):
+        try:
+            return value.decode("utf-8")
+        except UnicodeDecodeError:
+            return None
+    if isinstance(value, str):
+        return value
+    return str(value)
+
+
+def preserve_corrupt_browser_json(storage, key, value):
+    text = browser_json_text(value)
+    if text is None:
+        text = ""
+    backup_key = (
+        BROWSER_CORRUPT_KEY_PREFIX
+        + key[len(BROWSER_STORAGE_PREFIX):].replace("/", "_")
+        + ":"
+        + str(time.time_ns())
+    )
+    try:
+        storage.setItem(backup_key, text)
+        notify_browser_persistence_error(
+            "Corrupt browser save preserved separately. Existing progress was not overwritten."
+        )
+    except Exception:
+        notify_browser_persistence_error(
+            "Corrupt browser save could not be backed up. Existing progress was not overwritten."
+        )
+
+
+def restore_browser_json(storage, key, destination):
+    try:
+        value = storage.getItem(key)
+    except Exception:
+        notify_browser_persistence_error(
+            "Browser save could not be read. Session progress may not survive refresh."
+        )
+        return False
+
+    text = browser_json_text(value)
+    if text is None:
+        return False
+
+    try:
+        data = json.loads(text)
+    except (json.JSONDecodeError, TypeError, ValueError):
+        preserve_corrupt_browser_json(storage, key, text)
+        return False
+    if not isinstance(data, dict):
+        preserve_corrupt_browser_json(storage, key, text)
+        return False
+
+    temp_path = destination + ".browser_restore.tmp"
+    try:
+        parent = os.path.dirname(destination)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        with open(temp_path, "w", encoding="utf-8") as handle:
+            json.dump(data, handle)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temp_path, destination)
+        return True
+    except OSError:
+        try:
+            if os.path.exists(temp_path):
+                os.remove(temp_path)
+        except OSError:
+            pass
+        notify_browser_persistence_error(
+            "Browser save could not restore to this session. Existing progress was not overwritten."
+        )
+        return False
+
+
+def restore_browser_saves():
+    global browser_persistence_error
+
+    if sys.platform not in ("emscripten", "wasi"):
+        return True
+
+    storage = get_browser_storage()
+    if storage is None:
+        return False
+
+    browser_persistence_error = ""
+
+    # A missing key is normal for a first-time player.
+    # A present key that cannot be restored is a real failure.
+    save_keys = (
+        (BROWSER_SAVE_KEY, SAVE_PATH),
+        (BROWSER_PROFILES_KEY, PROFILE_INDEX_PATH),
+    )
+
+    for key, destination in save_keys:
+        try:
+            stored_value = storage.getItem(key)
+        except Exception:
+            notify_browser_persistence_error(
+                "Browser save could not be checked. Progress may not survive refresh.",
+                key,
+            )
+            return False
+
+        if stored_value is None:
+            continue
+
+        if not restore_browser_json(storage, key, destination):
+            return False
+
+    # Restore individual profile saves only when a profile registry exists.
+    try:
+        registry_value = storage.getItem(BROWSER_PROFILES_KEY)
+    except Exception:
+        notify_browser_persistence_error(
+            "Player profiles could not be checked in browser storage.",
+            BROWSER_PROFILES_KEY,
+        )
+        return False
+
+    if registry_value is None:
+        return True
+
+    try:
+        with open(PROFILE_INDEX_PATH, "r", encoding="utf-8") as handle:
+            registry = json.load(handle)
+    except (OSError, json.JSONDecodeError, TypeError, ValueError):
+        notify_browser_persistence_error(
+            "Saved player IDs could not be loaded from browser storage.",
+            BROWSER_PROFILES_KEY,
+        )
+        return False
+
+    saved_profiles = registry.get("profiles") if isinstance(registry, dict) else None
+    if not isinstance(saved_profiles, dict):
+        notify_browser_persistence_error(
+            "Saved player ID list is invalid. Existing browser data was not overwritten.",
+            BROWSER_PROFILES_KEY,
+        )
+        return False
+
+    for profile_id in saved_profiles:
+        if (not isinstance(profile_id, str)
+                or normalized_profile_id(profile_id) != profile_id):
+            notify_browser_persistence_error(
+                "A saved player ID is invalid. Profile restoration stopped.",
+                BROWSER_PROFILES_KEY,
+            )
+            return False
+
+        key = BROWSER_PLAYER_KEY_PREFIX + profile_id + ".json"
+        try:
+            stored_value = storage.getItem(key)
+        except Exception:
+            notify_browser_persistence_error(
+                "A player save could not be checked in browser storage.",
+                key,
+            )
+            return False
+
+        # A profile can exist before its first progress save.
+        if stored_value is None:
+            continue
+
+        if not restore_browser_json(storage, key, profile_save_path(profile_id)):
+            return False
+
+    return True
+
+
+def mirror_browser_save(destination, key):
+    global browser_persistence_error
+    if sys.platform not in ("emscripten", "wasi"):
+        return True
+
+    storage = get_browser_storage()
+    if storage is None:
+        return False
+
+    try:
+        with open(destination, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+        if not isinstance(data, dict):
+            notify_browser_persistence_error(
+                "Browser save was rejected because the JSON data is invalid."
+            )
+            return False
+        storage.setItem(key, json.dumps(data, separators=(",", ":")))
+    except Exception:
+        notify_browser_persistence_error(
+            "Virtual save succeeded, but browser persistence failed. Keep this tab open until data is saved."
+        )
+        return False
+
+    browser_persistence_error = ""
+    return True
+
+
 def save_progress():
     data = {
         "completed": sorted(completed), "xp": player_xp, "credits": store_credits,
@@ -880,6 +1117,11 @@ def save_progress():
         if "toast" in globals():
             toast["text"] = "Progress could not be saved. Check storage access."
             toast["until"] = pygame.time.get_ticks() + 5000
+        return False
+    if not mirror_browser_save(save_path, (
+        BROWSER_PLAYER_KEY_PREFIX + active_profile_id + ".json"
+        if active_profile_id else BROWSER_SAVE_KEY
+    )):
         return False
     return True
 
@@ -961,6 +1203,8 @@ def save_profiles():
         except OSError:
             pass
         notify("Player IDs could not be saved. Check storage access.", "error")
+        return False
+    if not mirror_browser_save(PROFILE_INDEX_PATH, BROWSER_PROFILES_KEY):
         return False
     return True
 
@@ -1306,8 +1550,15 @@ def finish_mission(outcome="complete"):
     global mission_outcome, player_xp, store_credits, last_result
     if mission_outcome or mission is None:
         return
+
+    previous_result = last_result
+    previous_xp = player_xp
+    previous_credits = store_credits
+    previous_stats = dict(stats)
+
     mission_outcome = outcome
     now = pygame.time.get_ticks()
+
     if outcome == "complete":
         first_time = mission["id"] not in completed
         scoring = mission.get("decision_scoring")
@@ -1318,16 +1569,24 @@ def finish_mission(outcome="complete"):
             gained = max(150, mission["xp"] - 15 * min(hints_used, 6))
         gained = gained if first_time else 0
         credits = mission["credits"] if first_time else 0
+
         player_xp += gained
         store_credits += credits
         completed.add(mission["id"])
-        if hints_used == 0 and not (mission["id"] == "A01" and active_academy_mode == "practice"):
+
+        if hints_used == 0 and not (
+            mission["id"] == "A01" and active_academy_mode == "practice"
+        ):
             stats["no_hint_wins"] = stats.get("no_hint_wins", 0) + 1
+
         elapsed_ms = (
             mission["minutes"] * 60000 - (mission_deadline - now)
-            if mission_timer_enabled or (mission["id"] == "Q01" and active_quiet_login_timer)
+            if mission_timer_enabled or (
+                mission["id"] == "Q01" and active_quiet_login_timer
+            )
             else now - mission_started_at
         )
+
         last_result = {
             "title": mission["title"], "gained": gained, "credits": credits,
             "elapsed": max(0, elapsed_ms) // 1000, "hints": hints_used,
@@ -1335,19 +1594,37 @@ def finish_mission(outcome="complete"):
             "first": first_time, "id": mission["id"],
             "correct_decisions": sum(mission_decisions),
             "total_decisions": len(mission_decisions),
+            "outcome": outcome, "finished_at": now,
         }
+
+        if not save_progress():
+            player_xp = previous_xp
+            store_credits = previous_credits
+            if first_time:
+                completed.discard(mission["id"])
+            stats.clear()
+            stats.update(previous_stats)
+            last_result = previous_result
+            mission_outcome = ""
+            add_console(
+                "SAVE FAILED: Mission rewards were rolled back.",
+                "Your mission was not marked complete. Return to Missions and retry after storage is available.",
+            )
+            set_page("missions")
+            return
+
         add_console(f"MISSION COMPLETE. +{gained} XP and +{credits} credits.")
-        save_progress()
         play_sound("win")
         set_page("completion")
+
     else:
         add_console("TIME EXPIRED. The fictional exercise has ended.")
-        last_result = {"title": mission["title"], "id": mission["id"]}
+        last_result = {
+            "title": mission["title"], "id": mission["id"],
+            "outcome": outcome, "finished_at": now,
+        }
         play_sound("fail")
         set_page("mission_failed")
-    last_result["outcome"] = outcome
-    last_result["finished_at"] = now
-
 
 def check_mission_timer():
     global mission_deadline, timer_checked_at
@@ -1620,7 +1897,7 @@ def resolve_quit(confirmed):
 # ---------------------------------------------------------------------------
 
 def make_fonts():
-    sizes = {"tiny": 15, "small": 18, "body": 21, "medium": 26, "title": 36,
+    sizes = {"tiny": 15, "menu_tiny": 12, "small": 18, "body": 21, "medium": 26, "title": 36,
              "display": 54, "hero": 64, "huge": 84, "italic": 20}
     if USE_MONO_FONT and os.path.exists(FONT_FILE):
         try:
@@ -2113,6 +2390,10 @@ def draw_nova(surface, fonts, ticks, target_height=600, center_x=270):
         draw_text(surface, fonts["hero"], "NOVA", CYAN, (cx, 340), "center")
         return
 
+    # Gentle upper-body tilt while keeping the original NOVA artwork.
+    tilt = math.sin(phase * 0.9) * 2.2 if motion else 0.0
+    if tilt:
+        image = pygame.transform.rotate(image, tilt)
     rect = image.get_rect(midtop=(cx, 134 + bob))
     surface.blit(image, rect)
     if motion:
@@ -2120,6 +2401,40 @@ def draw_nova(surface, fonts, ticks, target_height=600, center_x=270):
     draw_cosmetics(surface, rect, ticks)
     if typing:
         draw_nova_typing_reactions(surface, rect, ticks)
+
+    draw_nova_blink(surface, image, rect, ticks)
+
+
+def draw_nova_blink(surface, image, rect, ticks):
+    """Subtle eyelid lines for a brief natural blink."""
+    if not options.get("MOTION", True):
+        return
+
+    cycle = (ticks + 900) % 4600
+    if cycle >= 135:
+        return
+
+    amount = math.sin(math.pi * cycle / 135)
+    if amount <= 0:
+        return
+
+    # Approximate eye locations on the original 1024x1536 artwork.
+    for source_x, source_y in ((475, 120), (525, 135)):
+        x = round(source_x * image.get_width() / 1024)
+        y = round(source_y * image.get_height() / 1536)
+
+        sample_y = min(image.get_height() - 1, y + max(2, int(image.get_height() * 0.012)))
+        skin = image.get_at((x, sample_y))[:3]
+
+        half_width = max(3, int(image.get_width() * 0.025))
+        line_y = rect.y + y
+        line_x = rect.x + x
+        pygame.draw.line(
+            surface, skin,
+            (line_x - half_width, line_y),
+            (line_x + half_width, line_y),
+            max(1, int(2 * amount))
+        )
 
 
 def draw_building_art(surface, rect, key, seed, ticks=0):
@@ -2371,6 +2686,18 @@ def nova_message():
     return f"Welcome back, {PLAYER_NAME}! Level {m['num']} is ready: {m['title'].title()}. Shall we start?"
 
 
+def profile_input_display_text(text, font, max_width):
+    """Keep the newest typed characters visible without changing the saved ID."""
+    text = str(text)
+    if font.size(text)[0] <= max_width:
+        return text
+
+    visible = text
+    while visible and font.size("..." + visible)[0] > max_width:
+        visible = visible[1:]
+    return "..." + visible
+
+
 def draw_account(surface, fonts, ticks):
     panel = pygame.Rect(360, 132, 880, 680)
     draw_panel(surface, panel, BLUE, 238, 16)
@@ -2386,10 +2713,27 @@ def draw_account(surface, fonts, ticks):
     draw_panel(surface, field, CYAN if profile_input_focused else BLUE, 250, 8)
     value = profile_input if profile_input else "Type your ID here"
     value_color = WHITE if profile_input else DIM
-    draw_text(surface, fonts["body"], value, value_color, (field.x + 18, field.centery), "midleft")
+    display_value = profile_input_display_text(
+        value, fonts["body"], field.width - 36
+    )
+
+    # Keep input text and cursor inside the visible field.
+    previous_clip = surface.get_clip()
+    input_clip = pygame.Rect(
+        field.x + 12, field.y + 6, field.width - 24, field.height - 12
+    )
+    surface.set_clip(previous_clip.clip(input_clip))
+    draw_text(
+        surface, fonts["body"], display_value, value_color,
+        (field.x + 18, field.centery), "midleft"
+    )
     if profile_input_focused and pygame.time.get_ticks() % 1000 < 560:
-        cursor_x = field.x + 18 + fonts["body"].size(profile_input)[0] + 3
-        pygame.draw.rect(surface, CYAN, (min(cursor_x, field.right - 12), field.y + 16, 3, 26))
+        cursor_x = field.x + 18 + fonts["body"].size(display_value)[0] + 3
+        cursor_x = min(cursor_x, field.right - 12)
+        pygame.draw.rect(
+            surface, CYAN, (cursor_x, field.y + 16, 3, 26)
+        )
+    surface.set_clip(previous_clip)
     add_hitbox("profile_input", field)
 
     neon_button(surface, (500, 370, 286, 48), "CREATE ID", fonts["small"], PURPLE,
@@ -2449,7 +2793,8 @@ def draw_home(surface, fonts, ticks):
         color = WHITE if active or hovered else MUTED
         icon_color = RED if page == "exit" else color
         draw_icon(surface, page, rect.x + 20, rect.centery, icon_color, 10)
-        draw_text(surface, fonts["tiny"], label, color, (rect.x + 40, rect.centery), "midleft")
+        menu_font = fonts["menu_tiny"] if label == "Change Player" else fonts["tiny"]
+        draw_text(surface, menu_font, label, color, (rect.x + 40, rect.centery), "midleft")
         add_hitbox(f"side:{page}", rect)
 
     bubble = pygame.Rect(452, 150, 292, 388)
@@ -5892,7 +6237,19 @@ def dispatch_mouse_click(event_pos, screen):
         return False
     logical_x = int((event_pos[0] - viewport.x) * SCREEN_WIDTH / viewport.width)
     logical_y = int((event_pos[1] - viewport.y) * SCREEN_HEIGHT / viewport.height)
-    for name, rect in reversed(tuple(ui_rects.items())):
+    # Give sidebar buttons priority over overlapping content hitboxes.
+    hitboxes = tuple(ui_rects.items())
+
+    for name, rect in reversed(hitboxes):
+        if name.startswith("side:") and rect.collidepoint(logical_x, logical_y):
+            play_sound("click")
+            burst((logical_x, logical_y), CYAN, 12)
+            click_target(name)
+            return True
+
+    for name, rect in reversed(hitboxes):
+        if name.startswith("side:"):
+            continue
         if rect.collidepoint(logical_x, logical_y):
             if not name.startswith("store_item:"):
                 play_sound("click")
@@ -5906,7 +6263,7 @@ async def main():
     global game_running, frame_delta, mouse_pos, NOVA_IMAGE, command_text
     global console_scroll_target, console_follow_tail
     global screen, fullscreen, windowed_size
-    global profile_input, profile_error
+    global profile_input, profile_error, profile_registry_error
     pygame.mixer.pre_init(22050, -16, 1, 512)
     pygame.init()
     pygame.mouse.set_visible(True)
@@ -5951,7 +6308,17 @@ async def main():
         if custom is not None:
             NOVA_IMAGE = custom
     init_audio()
-    load_profiles()
+    if sys.platform in ("emscripten", "wasi"):
+        if restore_browser_saves():
+            load_profiles()
+        else:
+            profile_registry_error = True
+            profile_error = (
+                browser_persistence_error
+                or "Browser save restore failed. Existing data was not overwritten."
+            )
+    else:
+        load_profiles()
     sync_music()
     clock = pygame.time.Clock()
     pygame.key.start_text_input()

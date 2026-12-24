@@ -43,6 +43,24 @@ def download_runtime():
         destination.write_bytes(content)
 
 
+
+def patch_vtx_runtime():
+    vtx_file = RUNTIME_DIR / "vtx.js"
+    vtx_source = vtx_file.read_text(encoding="utf-8")
+    original = 'xterm_cdn = window.Module.config.cdn+"../vt/"'
+    corrected = 'xterm_cdn = new URL(window.Module.config.cdn+"../vt/", window.location.href).href'
+
+    if corrected in vtx_source:
+        print("VTX runtime URL already corrected.")
+        return
+
+    if vtx_source.count(original) != 1:
+        raise RuntimeError("Unexpected vtx.js content; no change made.")
+
+    vtx_file.write_text(vtx_source.replace(original, corrected, 1), encoding="utf-8")
+    print("Corrected VTX runtime URL.")
+
+
 def patch_index():
     index_file = WEB_DIR / "index.html"
     index_html = index_file.read_text(encoding="utf-8")
@@ -57,15 +75,15 @@ def patch_index():
         ),
         (
             'cdn : "https://pygame-web.github.io/cdn/0.9.3/"',
-            'cdn : location.origin + "/runtime/0.9.3/"',
+            'cdn : "./runtime/0.9.3/"',
         ),
         (
             'cdn : "runtime/0.9.3/"',
-            'cdn : location.origin + "/runtime/0.9.3/"',
+            'cdn : "./runtime/0.9.3/"',
         ),
         (
             'cdn : "./runtime/0.9.3/"',
-            'cdn : location.origin + "/runtime/0.9.3/"',
+            'cdn : "./runtime/0.9.3/"',
         ),
     )
     for original, replacement in replacements:
@@ -75,7 +93,7 @@ def patch_index():
     required_settings = (
         'src="runtime/0.9.3/pythons.js"',
         'src="runtime/0.9.3/empty.html"',
-        'cdn : location.origin + "/runtime/0.9.3/"',
+        'cdn : "./runtime/0.9.3/"',
     )
     for setting in required_settings:
         if setting not in index_html:
@@ -107,6 +125,7 @@ def main():
     )
 
     download_runtime()
+    patch_vtx_runtime()
     patch_index()
     print(f"Prepared original THREATFORGE web build: {WEB_DIR}")
 
