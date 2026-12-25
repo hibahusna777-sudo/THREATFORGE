@@ -13,6 +13,7 @@ import {
 import { Label, Panel, ProgressBar, Screen } from '@/components/ForgeUI';
 import { NovaCharacter } from '@/components/NovaCharacter';
 import { colors } from '@/constants/Theme';
+import { useProgression } from '@/features/progression/ProgressionContext';
 import {
   SUBDOMAIN_EXPOSURE_COMMANDS,
   submitTrainingCommand,
@@ -187,6 +188,7 @@ const EVIDENCE_CONTEXT: Record<
 
 export function SubdomainExposureMission() {
   const { width } = useWindowDimensions();
+  const progression = useProgression();
   const isWide = width >= 820;
   const isCommandCenterWide = width >= 1080;
   const [language, setLanguage] = useState<Language>('en');
@@ -258,6 +260,7 @@ export function SubdomainExposureMission() {
     if (selectedAssessment === 'authorized') {
       setAssessmentResult('correct');
       setPhase('complete');
+      void progression.completeMission('A01', 250, 55);
       return;
     }
     setAssessmentResult('incorrect');

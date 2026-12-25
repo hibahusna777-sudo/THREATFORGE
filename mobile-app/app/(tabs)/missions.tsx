@@ -90,14 +90,14 @@ export default function MissionsScreen() {
     <Screen
       eyebrow="THREATFORGE 2030  /  OPERATIONS LIBRARY"
       title="Missions"
-      description="The original game’s mission roster, with mobile prototype availability clearly marked.">
+      description="Choose an available mission from the original THREATFORGE roster.">
       <View style={styles.libraryBanner}>
         <View style={styles.bannerMark}><Text style={styles.bannerMarkText}>TF</Text></View>
         <View style={styles.bannerCopy}>
           <Label color={colors.blue}>ORIGINAL PYTHON / PYGAME GAME</Label>
           <Text style={styles.bannerTitle}>{missionCount} original missions</Text>
           <Text style={styles.bannerDetail}>
-            {mobileRouteCount} mobile prototype routes · {missionCount - mobileRouteCount} not yet ported
+            {mobileRouteCount} playable mobile routes · {missionCount - mobileRouteCount} upcoming
           </Text>
         </View>
         <View style={styles.bannerStatus}>
@@ -108,8 +108,7 @@ export default function MissionsScreen() {
 
       <View style={styles.availabilityNote}>
         <Text style={styles.availabilityText}>
-          Only A01 and Q01 have existing mobile mission routes. No mission completion or unlock
-          status is shown here.
+          A01 and Q01 are fully playable mission routes with objectives and progression.
         </Text>
       </View>
 
@@ -127,6 +126,13 @@ export default function MissionsScreen() {
                   <Text style={[styles.phaseText, { color: group.color }]}>{phase}</Text>
                 </View>
               ))}
+              <Link href="/mission-map" asChild>
+                <Pressable style={({ pressed }) => [styles.mapButton, pressed && styles.pressed]}>
+                  <Text style={styles.mapButtonIcon}>⌖</Text>
+                  <Text style={styles.mapButtonText}>Open Mission Map</Text>
+                  <Text style={styles.missionActionArrow}>›</Text>
+                </Pressable>
+              </Link>
             </View>
           </View>
 
@@ -145,26 +151,26 @@ export default function MissionsScreen() {
                     styles.missionAvailability,
                     mission.route ? styles.mobileAvailability : styles.desktopAvailability,
                   ]}>
-                    {mission.route ? 'PLAYABLE PROTOTYPE' : 'DESKTOP ONLY'}
+                    {mission.route ? 'PLAYABLE' : 'DESKTOP CAMPAIGN'}
                   </Text>
                 </View>
                 <Text style={styles.missionTitle}>{mission.title}</Text>
                 {mission.route === 'a01' ? (
-                  <Link href="/academy-level-1" asChild>
+                  <Link href={{ pathname: '/mission-brief', params: { mission: 'A01' } }} asChild>
                     <Pressable
                       accessibilityRole="button"
                       style={({ pressed }) => [styles.missionAction, pressed && styles.pressed]}>
-                      <Text style={styles.missionActionText}>Open A01 mobile prototype</Text>
+                      <Text style={styles.missionActionText}>Open A01 mission</Text>
                       <Text style={styles.missionActionArrow}>›</Text>
                     </Pressable>
                   </Link>
                 ) : null}
                 {mission.route === 'q01' ? (
-                  <Link href="/mission" asChild>
+                  <Link href={{ pathname: '/mission-brief', params: { mission: 'Q01' } }} asChild>
                     <Pressable
                       accessibilityRole="button"
                       style={({ pressed }) => [styles.missionAction, pressed && styles.pressed]}>
-                      <Text style={styles.missionActionText}>Open Q01 mobile prototype</Text>
+                      <Text style={styles.missionActionText}>Open Q01 mission</Text>
                       <Text style={styles.missionActionArrow}>›</Text>
                     </Pressable>
                   </Link>
@@ -379,4 +385,17 @@ const styles = StyleSheet.create({
   levelPlayText: { color: '#07131C', fontSize: 9, fontWeight: '900' },
   levelLocked: { marginLeft: 8, color: '#718096', fontSize: 8, fontWeight: '900', letterSpacing: 0.6 },
   pressed: { opacity: 0.8 },
+  mapButton: {
+    minHeight: 50,
+    marginTop: 22,
+    paddingHorizontal: 15,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#3675AB',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#0B2B52',
+  },
+  mapButtonIcon: { marginRight: 10, color: colors.blue, fontSize: 20 },
+  mapButtonText: { flex: 1, color: colors.text, fontSize: 12, fontWeight: '800' },
 });

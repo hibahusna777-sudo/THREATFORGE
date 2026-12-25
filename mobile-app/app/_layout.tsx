@@ -5,6 +5,7 @@ import 'react-native-reanimated';
 import { useEffect } from 'react';
 
 import { colors } from '@/constants/Theme';
+import { ProgressionProvider } from '@/features/progression/ProgressionContext';
 
 export {
   ErrorBoundary,
@@ -28,17 +29,22 @@ export default function RootLayout() {
   }, [ambientPlayer]);
 
   return (
-    <ThemeProvider value={DarkTheme}>
-      <StatusBar style="light" />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: colors.background },
-        }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="mission" />
-        <Stack.Screen name="coop" />
-      </Stack>
-    </ThemeProvider>
+    <ProgressionProvider>
+      <ThemeProvider value={DarkTheme}>
+        <StatusBar style="light" />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.background },
+          }}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="mission" />
+          <Stack.Screen name="coop" />
+          <Stack.Screen name="mission-brief" />
+          <Stack.Screen name="mission-map" />
+          <Stack.Screen name="achievements" />
+        </Stack>
+      </ThemeProvider>
+    </ProgressionProvider>
   );
 }

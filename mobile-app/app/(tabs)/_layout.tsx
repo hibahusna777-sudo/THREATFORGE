@@ -48,11 +48,11 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="teams"
+        name="academy"
         options={{
-          title: 'Teams',
+          title: 'Academy',
           tabBarIcon: ({ color }) => (
-            <NavIcon name={{ ios: 'person.3.fill', android: 'groups', web: 'groups' }} color={color} />
+            <NavIcon name={{ ios: 'graduationcap.fill', android: 'school', web: 'school' }} color={color} />
           ),
         }}
       />
@@ -65,6 +65,8 @@ export default function TabLayout() {
           ),
         }}
       />
+      <Tabs.Screen name="teams" options={{ href: null }} />
+      <Tabs.Screen name="store" options={{ href: null }} />
     </Tabs>
   );
 }

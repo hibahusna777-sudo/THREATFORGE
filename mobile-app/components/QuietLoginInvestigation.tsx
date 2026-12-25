@@ -12,6 +12,7 @@ import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 
 import { Badge, Label, Panel, ProgressBar, Screen, TeamMark } from '@/components/ForgeUI';
 import { colors } from '@/constants/Theme';
+import { useProgression } from '@/features/progression/ProgressionContext';
 import {
   QUIET_LOGIN_EVIDENCE_CONNECTION,
   QUIET_LOGIN_EXPECTED_TIMELINE,
@@ -74,6 +75,7 @@ const feedbackEntering = FadeInUp.duration(220);
 
 export function QuietLoginInvestigation() {
   const { width } = useWindowDimensions();
+  const progression = useProgression();
   const isWide = width >= 820;
   const [phase, setPhase] = useState<MissionPhase>('briefing');
   const [stageIndex, setStageIndex] = useState(0);
@@ -284,6 +286,13 @@ export function QuietLoginInvestigation() {
       setFinishedAt(timestamp);
       setNow(timestamp);
       setPhase('complete');
+      const correctCount = nextAnswers.reduce(
+        (total, answerId, index) =>
+          total + (answerId === QUIET_LOGIN_STAGES[index]?.correctChoiceId ? 1 : 0),
+        0
+      );
+      const xp = correctCount * 20 + 10;
+      void progression.completeMission('Q01', xp, 45);
       return;
     }
 

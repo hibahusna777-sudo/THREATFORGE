@@ -1,553 +1,444 @@
 import { Link } from 'expo-router';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 
-import { Badge, Label, Panel, Screen, SectionHeading, TeamMark } from '@/components/ForgeUI';
-import { NovaCharacter } from '@/components/NovaCharacter';
+import { Badge, Label, Panel, ProgressBar, Screen } from '@/components/ForgeUI';
 import { colors } from '@/constants/Theme';
-
-const missionTracks = [
-  {
-    code: 'L01-L11',
-    title: 'Campaign',
-    count: '11 missions',
-    color: colors.red,
-    description: 'Red Team attack phases and Blue Team defense phases.',
-    firstMission: 'L01 · Hidden Signal',
-  },
-  {
-    code: 'F01-F03',
-    title: 'Digital Forensics',
-    count: '3 cases',
-    color: colors.green,
-    description: 'Examine fictional evidence and work through case timelines.',
-    firstMission: 'Cold Trace · Broken Clock · Last Known',
-  },
-  {
-    code: 'A01-Q01',
-    title: 'Academy / SOC',
-    count: '2 missions',
-    color: colors.purple,
-    description: 'Guided command practice and a security operations investigation.',
-    firstMission: 'Subdomain Exposure · The Quiet Login',
-  },
-] as const;
-
-const teams = [
-  { initials: 'RT', title: 'Red Team', detail: 'Study simulated attack patterns.', color: colors.red },
-  { initials: 'BT', title: 'Blue Team', detail: 'Detect, respond, and strengthen defenses.', color: colors.blue },
-  { initials: 'PT', title: 'Purple Team', detail: 'Connect findings to defensive improvements.', color: colors.purple },
-  { initials: 'DF', title: 'Forensics', detail: 'Review evidence and build timelines.', color: colors.green },
-] as const;
+import { useProgression } from '@/features/progression/ProgressionContext';
 
 export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const isWide = width >= 820;
+  const progression = useProgression();
+  const level = Math.floor(progression.xp / 500) + 1;
+  const levelProgress = ((progression.xp % 500) / 500) * 100;
 
   return (
     <Screen
       hidePageHeading
       eyebrow="THREATFORGE 2030"
       title="Command Center"
-      description="The original THREATFORGE game, adapted for mobile.">
+      description="A complete mobile cybersecurity training game.">
       <View style={styles.page}>
-        <Panel style={[styles.hero, isWide && styles.heroWide]}>
-          <View style={[styles.heroMain, isWide && styles.heroMainWide]}>
-            <View style={[styles.novaFrame, !isWide && styles.novaFrameCompact]}>
-              <NovaCharacter size={isWide ? 92 : 68} />
+        <Animated.View entering={FadeInDown.duration(420)}>
+          <View style={[styles.hero, isWide && styles.heroWide]}>
+            <View style={styles.heroGrid} pointerEvents="none">
+              {Array.from({ length: 16 }).map((_, index) => (
+                <View
+                  key={index}
+                  style={[
+                    styles.gridLine,
+                    index % 4 === 0 ? styles.gridLineStrong : null,
+                    { left: `${(index % 4) * 34}%`, height: index % 2 === 0 ? '92%' : '72%' },
+                  ]}
+                />
+              ))}
             </View>
-            <View style={styles.heroCopy}>
-              <Label color={colors.blue}>ORIGINAL GAME · MOBILE CLIENT</Label>
-              <Text style={[styles.heroTitle, !isWide && styles.heroTitleCompact]}>THREATFORGE</Text>
+
+            <View style={[styles.heroNova, isWide && styles.heroNovaWide]}>
+              <View style={styles.novaAura} />
+              <View style={styles.heroSignalRing}>
+                <View style={styles.heroSignalCore} />
+                <View style={styles.heroSignalDot} />
+              </View>
+              <Text style={styles.signalLabel}>THREAT SIGNAL</Text>
+            </View>
+
+            <View style={[styles.heroCopy, isWide && styles.heroCopyWide]}>
+              <Badge color={colors.blue}>OPERATOR READY</Badge>
+              <Text style={[styles.heroTitle, isWide && styles.heroTitleWide]}>THREATFORGE</Text>
+              <Text style={styles.heroYear}>2030</Text>
               <Text style={styles.heroDescription}>
-                Train through simulated Red Team, Blue Team, and Digital Forensics missions.
+                Investigate fictional incidents, defend systems, and learn with Nova.
               </Text>
-              <View style={styles.heroBadges}>
-                <Badge color={colors.gold}>2030</Badge>
-                <Badge color={colors.green}>LOCAL TRAINING SIMULATIONS</Badge>
+
+              <View style={styles.heroActions}>
+                <Link href="/(tabs)/missions" asChild>
+                  <Pressable style={({ pressed }) => [styles.primaryAction, pressed && styles.pressed]}>
+                    <Text style={styles.primaryText}>Explore Missions</Text>
+                    <Text style={styles.primaryArrow}>›</Text>
+                  </Pressable>
+                </Link>
+                <Link href="/(tabs)/academy" asChild>
+                  <Pressable style={({ pressed }) => [styles.secondaryAction, pressed && styles.pressed]}>
+                    <Text style={styles.secondaryText}>Training Console</Text>
+                  </Pressable>
+                </Link>
               </View>
             </View>
           </View>
-          <View style={[styles.heroActions, isWide && styles.heroActionsWide]}>
-            <Link href="/(tabs)/missions" asChild>
-              <Pressable
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.primaryAction, pressed && styles.pressed]}>
-                <Text style={styles.primaryActionText}>View mobile mission previews</Text>
-                <Text style={styles.primaryArrow}>›</Text>
-              </Pressable>
-            </Link>
-            <Link href="/(tabs)/teams" asChild>
-              <Pressable
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.secondaryAction, pressed && styles.pressed]}>
-                <Text style={styles.secondaryActionText}>Explore team roles</Text>
-              </Pressable>
-            </Link>
+        </Animated.View>
+
+        <Animated.View entering={FadeInUp.duration(420).delay(100)}>
+          <View style={[styles.playerStrip, isWide && styles.playerStripWide]}>
+            <View style={styles.levelBlock}>
+              <Text style={styles.levelLabel}>LEVEL {level}</Text>
+              <Text style={styles.levelTitle}>Security Analyst</Text>
+            </View>
+            <View style={styles.xpBlock}>
+              <Text style={styles.xpText}>{progression.xp} XP</Text>
+              <ProgressBar progress={levelProgress} color={colors.blue} />
+              <Text style={styles.creditText}>{progression.credits} Credits</Text>
+            </View>
           </View>
-        </Panel>
+        </Animated.View>
 
-        <SectionHeading title="GAME CONTENT" detail="16 DESKTOP MISSIONS" />
-        <Text style={styles.sectionNote}>
-          These are the mission tracks in the Python/Pygame game. Mobile gameplay currently covers
-          only the two prototype lessons listed below.
-        </Text>
-        <View style={[styles.trackGrid, isWide && styles.trackGridWide]}>
-          {missionTracks.map((track) => (
-            <Panel key={track.code} style={[styles.trackCard, isWide && styles.trackCardWide]}>
-              <View style={styles.trackHeader}>
-                <Badge color={track.color}>{track.code}</Badge>
-                <Text style={[styles.trackCount, { color: track.color }]}>{track.count}</Text>
-              </View>
-              <Text style={styles.trackTitle}>{track.title}</Text>
-              <Text style={styles.cardDescription}>{track.description}</Text>
-              <View style={styles.trackFirstMission}>
-                <Text style={styles.trackFirstLabel}>IN THIS TRACK</Text>
-                <Text style={styles.trackFirstText}>{track.firstMission}</Text>
-              </View>
-            </Panel>
-          ))}
+        <View style={styles.sectionHeading}>
+          <Text style={styles.sectionTitle}>Mission Center</Text>
+          <Text style={styles.sectionDetail}>ACTIVE TRAINING</Text>
         </View>
 
-        <SectionHeading title="MOBILE PREVIEWS" detail="2 LESSONS" />
-        <View style={[styles.previewGrid, isWide && styles.previewGridWide]}>
-          <Panel style={[styles.previewCard, isWide && styles.previewCardWide]}>
-            <View style={styles.previewHeading}>
-              <Badge color={colors.blue}>A01 · ACADEMY</Badge>
-              <Text style={styles.previewStatus}>MOBILE PROTOTYPE</Text>
-            </View>
-            <Text style={styles.previewTitle}>Subdomain Exposure</Text>
-            <Text style={styles.cardDescription}>
-              Training Console lesson with fixed commands and a final assessment.
-            </Text>
-            <Link href="/academy-level-1" asChild>
-              <Pressable
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.previewAction, pressed && styles.pressed]}>
-                <Text style={styles.previewActionText}>Open A01 preview</Text>
-                <Text style={styles.previewActionArrow}>›</Text>
-              </Pressable>
-            </Link>
-          </Panel>
-
-          <Panel style={[styles.previewCard, isWide && styles.previewCardWide]}>
-            <View style={styles.previewHeading}>
-              <Badge color={colors.purple}>Q01 · SOC</Badge>
-              <Text style={styles.previewStatus}>MOBILE PROTOTYPE</Text>
-            </View>
-            <Text style={styles.previewTitle}>The Quiet Login</Text>
-            <Text style={styles.cardDescription}>
-              Investigate a simulated sign-in, organize evidence, and record a response.
-            </Text>
-            <Link href="/mission" asChild>
-              <Pressable
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.previewAction, pressed && styles.pressed]}>
-                <Text style={styles.previewActionText}>Open Q01 preview</Text>
-                <Text style={styles.previewActionArrow}>›</Text>
-              </Pressable>
-            </Link>
-          </Panel>
+        <View style={[styles.featureGrid, isWide && styles.featureGridWide]}>
+          <MissionCard
+            route="/mission-brief?mission=A01"
+            code="A01"
+            title="Subdomain Exposure"
+            detail="Fixed-command evidence review"
+            xp="250 XP"
+            color={colors.blue}
+            wide={isWide}
+          />
+          <MissionCard
+            route="/mission-brief?mission=Q01"
+            code="Q01"
+            title="The Quiet Login"
+            detail="Investigate a fictional sign-in"
+            xp="90 XP"
+            color={colors.purple}
+            wide={isWide}
+          />
         </View>
 
-        <SectionHeading title="TEAM ROLES" detail="4 ROLES" />
-        <View style={styles.teamGrid}>
-          {teams.map((team) => (
-            <Link key={team.initials} href="/(tabs)/teams" asChild>
-              <Pressable
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.teamCard, pressed && styles.pressed]}>
-                <TeamMark label={team.initials} color={team.color} size={42} />
-                <View style={styles.teamCopy}>
-                  <Text style={styles.teamTitle}>{team.title}</Text>
-                  <Text style={styles.teamDescription}>{team.detail}</Text>
-                </View>
-                <Text style={[styles.teamArrow, { color: team.color }]}>›</Text>
-              </Pressable>
-            </Link>
-          ))}
+        <View style={styles.sectionHeading}>
+          <Text style={styles.sectionTitle}>Nova Mentor</Text>
+          <Text style={styles.sectionDetail}>ONLINE</Text>
         </View>
 
-        <Panel style={[styles.progressPanel, isWide ? styles.progressPanelWide : styles.progressPanelStacked]}>
-          <View style={styles.progressCopy}>
-            <Label color={colors.gold}>PLAYER PROGRESSION</Label>
-            <Text style={styles.progressTitle}>Desktop features, not connected on mobile</Text>
-            <Text style={styles.progressDescription}>
-              The original game tracks local profiles, XP, levels, credits, and 12 achievements.
-              Mobile progress is not linked to those saves; the Profile screen still shows demo data.
+        <Panel style={styles.novaPanel}>
+          <View style={styles.novaMark}><Text style={styles.novaMarkText}>N</Text></View>
+          <View style={styles.novaCopy}>
+            <Label color={colors.blue}>NOVA</Label>
+            <Text style={styles.novaTitle}>Your field mentor</Text>
+            <Text style={styles.novaMessage}>
+              Start with scope. Separate what is proven from what is only suspected.
             </Text>
           </View>
-          <Link href="/(tabs)/profile" asChild>
-            <Pressable
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.profileAction, pressed && styles.pressed]}>
-              <Text style={styles.profileActionText}>Profile demo</Text>
-              <Text style={styles.profileActionArrow}>›</Text>
+          <Link href="/(tabs)/academy" asChild>
+            <Pressable style={styles.novaButton}>
+              <Text style={styles.novaButtonText}>Talk</Text>
             </Pressable>
           </Link>
         </Panel>
 
-        <View style={styles.safetyNote}>
-          <View style={styles.safetyMark}>
-            <Text style={styles.safetyMarkText}>i</Text>
-          </View>
-          <Text style={styles.safetyText}>
-            THREATFORGE missions are training simulations using fictional data; they do not scan
-            real systems.
-          </Text>
+        <View style={styles.quickLinks}>
+          <QuickLink route="/mission-map" label="Mission Map" icon="⌖" color={colors.blue} />
+          <QuickLink route="/achievements" label="Achievements" icon="★" color={colors.gold} />
+          <QuickLink route="/(tabs)/store" label="Store" icon="◈" color={colors.purple} />
+          <QuickLink route="/(tabs)/teams" label="Teams" icon="◇" color={colors.green} />
         </View>
       </View>
     </Screen>
   );
 }
 
+function MissionCard({
+  route,
+  code,
+  title,
+  detail,
+  xp,
+  color,
+  wide,
+}: {
+  route: '/mission-brief?mission=A01' | '/mission-brief?mission=Q01';
+  code: string;
+  title: string;
+  detail: string;
+  xp: string;
+  color: string;
+  wide: boolean;
+}) {
+  return (
+    <Link href={route} asChild>
+      <Pressable style={({ pressed }) => [
+        styles.missionCard,
+        { borderColor: `${color}66` },
+        wide && styles.missionCardWide,
+        pressed && styles.pressed,
+      ]}>
+        <View style={[styles.missionAccent, { backgroundColor: color }]} />
+        <View style={styles.missionTop}>
+          <Badge color={color}>{code}</Badge>
+          <Text style={[styles.missionXp, { color }]}>{xp}</Text>
+        </View>
+        <Text style={styles.missionTitle}>{title}</Text>
+        <Text style={styles.missionDetail}>{detail}</Text>
+        <View style={styles.missionFooter}>
+          <Text style={[styles.playText, { color }]}>PLAY MISSION</Text>
+          <Text style={[styles.playArrow, { color }]}>›</Text>
+        </View>
+      </Pressable>
+    </Link>
+  );
+}
+
+function QuickLink({
+  route,
+  label,
+  icon,
+  color,
+}: {
+  route: '/mission-map' | '/achievements' | '/(tabs)/store' | '/(tabs)/teams';
+  label: string;
+  icon: string;
+  color: string;
+}) {
+  return (
+    <Link href={route} asChild>
+      <Pressable style={({ pressed }) => [styles.quickLink, pressed && styles.pressed]}>
+        <Text style={[styles.quickIcon, { color }]}>{icon}</Text>
+        <Text style={styles.quickLabel}>{label}</Text>
+      </Pressable>
+    </Link>
+  );
+}
+
 const styles = StyleSheet.create({
-  page: {
-    width: '100%',
-  },
+  page: { width: '100%' },
   hero: {
-    padding: 18,
-    borderColor: '#315B91',
-    backgroundColor: '#091B3A',
+    minHeight: 410,
+    marginTop: 6,
+    borderRadius: 22,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: '#315D94',
+    backgroundColor: '#091A38',
   },
   heroWide: {
-    flexDirection: 'row',
+    minHeight: 330,
+    flexDirection: 'row-reverse',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 20,
   },
-  heroMain: {
-    flexDirection: 'row',
+  heroGrid: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    opacity: 0.24,
+  },
+  gridLine: {
+    position: 'absolute',
+    top: 18,
+    width: 1,
+    backgroundColor: '#4B8ED6',
+  },
+  gridLineStrong: { opacity: 0.8 },
+  heroNova: {
+    height: 230,
     alignItems: 'center',
-    gap: 14,
+    justifyContent: 'flex-end',
   },
-  heroMainWide: {
-    flex: 1,
+  heroNovaWide: {
+    width: '42%',
+    height: 330,
+    justifyContent: 'center',
   },
-  novaFrame: {
-    width: 104,
-    height: 112,
+  novaAura: {
+    position: 'absolute',
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    borderWidth: 1,
+    borderColor: '#68D8FF',
+    backgroundColor: '#14649B',
+    opacity: 0.16,
+  },
+  heroSignalRing: {
+    width: 138,
+    height: 138,
+    borderRadius: 69,
+    borderWidth: 1,
+    borderColor: '#4CCFFF',
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: '#367DBA',
-    backgroundColor: '#0E2D59',
+    backgroundColor: 'rgba(12, 72, 126, 0.22)',
+    shadowColor: '#35CAFF',
+    shadowOpacity: 0.75,
+    shadowRadius: 18,
+    elevation: 8,
   },
-  novaFrameCompact: {
-    width: 78,
-    height: 88,
-    borderRadius: 18,
+  heroSignalCore: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#35BFFF',
+    opacity: 0.86,
+    shadowColor: '#63E6FF',
+    shadowOpacity: 0.95,
+    shadowRadius: 16,
+    elevation: 12,
   },
+  heroSignalDot: {
+    position: 'absolute',
+    top: 24,
+    right: 24,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: '#FFFFFF',
+  },
+  signalLabel: { marginTop: 10, color: colors.blue, fontSize: 8, fontWeight: '900', letterSpacing: 1.2 },
   heroCopy: {
     flex: 1,
-    minWidth: 0,
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingBottom: 20,
+  },
+  heroCopyWide: {
+    alignItems: 'flex-start',
+    paddingLeft: 44,
   },
   heroTitle: {
-    marginTop: 7,
+    marginTop: 13,
     color: colors.text,
-    fontSize: 28,
-    lineHeight: 34,
+    fontSize: 38,
+    lineHeight: 42,
     fontWeight: '900',
-    letterSpacing: 1.4,
+    letterSpacing: 1.2,
   },
-  heroTitleCompact: {
-    fontSize: 21,
-    lineHeight: 26,
-    letterSpacing: 0.7,
+  heroTitleWide: { fontSize: 56, lineHeight: 60 },
+  heroYear: {
+    color: colors.blue,
+    fontSize: 22,
+    marginTop: -2,
+    fontWeight: '900',
   },
   heroDescription: {
-    marginTop: 6,
-    color: '#C4D5E9',
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  heroBadges: {
-    marginTop: 12,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 7,
+    maxWidth: 470,
+    marginTop: 10,
+    color: '#CBD8EA',
+    fontSize: 12,
+    lineHeight: 18,
+    textAlign: 'center',
   },
   heroActions: {
+    width: '100%',
     marginTop: 18,
-    gap: 9,
-  },
-  heroActionsWide: {
-    width: 230,
-    marginTop: 0,
-  },
-  primaryAction: {
-    minHeight: 48,
-    paddingHorizontal: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderRadius: 12,
-    backgroundColor: colors.blue,
-  },
-  primaryActionText: {
-    flex: 1,
-    color: '#071A3A',
-    fontSize: 12,
-    fontWeight: '900',
-  },
-  primaryArrow: {
-    marginLeft: 8,
-    color: '#071A3A',
-    fontSize: 22,
-    fontWeight: '800',
-  },
-  secondaryAction: {
-    minHeight: 46,
-    paddingHorizontal: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#45688E',
-    backgroundColor: '#0D2A53',
-  },
-  secondaryActionText: {
-    color: colors.text,
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  sectionNote: {
-    marginTop: -4,
-    marginBottom: 13,
-    color: colors.muted,
-    fontSize: 11,
-    lineHeight: 17,
-  },
-  trackGrid: {
-    gap: 10,
-  },
-  trackGridWide: {
-    flexDirection: 'row',
-  },
-  trackCard: {
-    flex: 1,
-    padding: 15,
-    borderRadius: 17,
-    backgroundColor: '#0D2A53',
-  },
-  trackCardWide: {
-    minWidth: 0,
-  },
-  trackHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
     gap: 8,
   },
-  trackCount: {
-    fontSize: 10,
-    fontWeight: '900',
-  },
-  trackTitle: {
-    marginTop: 13,
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: '900',
-  },
-  cardDescription: {
-    marginTop: 6,
-    color: '#B9C9DE',
-    fontSize: 11,
-    lineHeight: 17,
-  },
-  trackFirstMission: {
-    marginTop: 13,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: '#294A75',
-  },
-  trackFirstLabel: {
-    color: colors.muted,
-    fontSize: 8,
-    fontWeight: '900',
-    letterSpacing: 0.7,
-  },
-  trackFirstText: {
-    marginTop: 5,
-    color: colors.text,
-    fontSize: 10,
-    lineHeight: 15,
-    fontWeight: '700',
-  },
-  previewGrid: {
-    gap: 10,
-  },
-  previewGridWide: {
-    flexDirection: 'row',
-  },
-  previewCard: {
-    flex: 1,
-    padding: 16,
-    borderColor: '#315581',
-    backgroundColor: '#0B2448',
-  },
-  previewCardWide: {
-    minWidth: 0,
-  },
-  previewHeading: {
-    minHeight: 28,
+  primaryAction: {
+    height: 48,
+    paddingHorizontal: 16,
+    borderRadius: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: 7,
+    backgroundColor: '#1767B8',
   },
-  previewStatus: {
-    color: colors.muted,
-    fontSize: 8,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-  },
-  previewTitle: {
-    marginTop: 12,
-    color: colors.text,
-    fontSize: 17,
-    fontWeight: '900',
-  },
-  previewAction: {
-    minHeight: 44,
-    marginTop: 14,
-    paddingHorizontal: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  primaryText: { color: colors.text, fontSize: 13, fontWeight: '900' },
+  primaryArrow: { color: colors.text, fontSize: 24 },
+  secondaryAction: {
+    height: 42,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#4387B4',
-    backgroundColor: '#123968',
-  },
-  previewActionText: {
-    color: colors.text,
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  previewActionArrow: {
-    color: colors.blue,
-    fontSize: 20,
-    fontWeight: '900',
-  },
-  teamGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 9,
-  },
-  teamCard: {
-    width: '48.5%',
-    minHeight: 88,
-    padding: 11,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 9,
-    borderRadius: 15,
-    borderWidth: 1,
-    borderColor: '#294A75',
-    backgroundColor: colors.surface,
-  },
-  teamCopy: {
-    flex: 1,
-    minWidth: 0,
-  },
-  teamTitle: {
-    color: colors.text,
-    fontSize: 11,
-    fontWeight: '900',
-  },
-  teamDescription: {
-    marginTop: 4,
-    color: colors.muted,
-    fontSize: 9,
-    lineHeight: 13,
-  },
-  teamArrow: {
-    fontSize: 19,
-    fontWeight: '900',
-  },
-  progressPanel: {
-    marginTop: 18,
-    gap: 12,
-    borderColor: '#655638',
-    backgroundColor: '#132642',
-  },
-  progressPanelWide: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  progressPanelStacked: {
-    flexDirection: 'column',
-    alignItems: 'stretch',
-  },
-  progressCopy: {
-    flex: 1,
-  },
-  progressTitle: {
-    marginTop: 7,
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  progressDescription: {
-    marginTop: 5,
-    color: '#B9C9DE',
-    fontSize: 10,
-    lineHeight: 16,
-  },
-  profileAction: {
-    minHeight: 44,
-    paddingHorizontal: 11,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#8C7541',
-    backgroundColor: '#342F24',
-  },
-  profileActionText: {
-    color: '#F3D889',
-    fontSize: 10,
-    fontWeight: '900',
-  },
-  profileActionArrow: {
-    color: '#F3D889',
-    fontSize: 18,
-    fontWeight: '900',
-  },
-  safetyNote: {
-    marginTop: 12,
-    padding: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: '#294A75',
-    backgroundColor: '#0D2A53',
-  },
-  safetyMark: {
-    width: 25,
-    height: 25,
-    marginRight: 10,
+    borderColor: '#3E6698',
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 13,
-    backgroundColor: '#153B66',
   },
-  safetyMarkText: {
-    color: colors.blue,
-    fontSize: 13,
-    fontWeight: '900',
+  secondaryText: { color: '#D5E4F4', fontSize: 11, fontWeight: '800' },
+  playerStrip: {
+    marginTop: 12,
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: '#0B2448',
   },
-  safetyText: {
-    flex: 1,
-    color: '#C1D0E0',
-    fontSize: 10,
-    lineHeight: 15,
+  playerStripWide: { flexDirection: 'row', alignItems: 'center', gap: 24 },
+  levelBlock: { flex: 1 },
+  levelLabel: { color: colors.gold, fontSize: 10, fontWeight: '900', letterSpacing: 0.8 },
+  levelTitle: { marginTop: 4, color: colors.text, fontSize: 15, fontWeight: '800' },
+  xpBlock: { marginTop: 10, flex: 1 },
+  xpText: { color: colors.text, fontSize: 11, fontWeight: '900', textAlign: 'right' },
+  creditText: { marginTop: 7, color: colors.gold, fontSize: 10, fontWeight: '800', textAlign: 'right' },
+  sectionHeading: {
+    marginTop: 22,
+    marginBottom: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
-  pressed: {
-    opacity: 0.78,
+  sectionTitle: { color: colors.text, fontSize: 18, fontWeight: '900' },
+  sectionDetail: { color: colors.blue, fontSize: 8, fontWeight: '900', letterSpacing: 1 },
+  featureGrid: { gap: 10 },
+  featureGridWide: { flexDirection: 'row' },
+  missionCard: {
+    minHeight: 152,
+    padding: 16,
+    overflow: 'hidden',
+    borderRadius: 14,
+    borderWidth: 1,
+    backgroundColor: '#0B2448',
   },
+  missionCardWide: { flex: 1 },
+  missionAccent: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 3 },
+  missionTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  missionXp: { fontSize: 10, fontWeight: '900' },
+  missionTitle: { marginTop: 18, color: colors.text, fontSize: 18, fontWeight: '900' },
+  missionDetail: { marginTop: 5, color: colors.muted, fontSize: 11 },
+  missionFooter: {
+    marginTop: 16,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#27466E',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  playText: { fontSize: 9, fontWeight: '900', letterSpacing: 0.7 },
+  playArrow: { fontSize: 18, lineHeight: 16 },
+  novaPanel: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+  },
+  novaCopy: { flex: 1, marginLeft: 10 },
+  novaMark: {
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.blue,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#0A3159',
+  },
+  novaMarkText: { color: colors.blue, fontSize: 24, fontWeight: '900' },
+  novaTitle: { marginTop: 3, color: colors.text, fontSize: 14, fontWeight: '800' },
+  novaMessage: { marginTop: 4, color: colors.muted, fontSize: 10, lineHeight: 15 },
+  novaButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#1767B8',
+  },
+  novaButtonText: { color: colors.text, fontSize: 10, fontWeight: '900' },
+  quickLinks: { marginTop: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  quickLink: {
+    minWidth: '47%',
+    flexGrow: 1,
+    minHeight: 52,
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 11,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#0A2143',
+  },
+  quickIcon: { width: 25, fontSize: 18, fontWeight: '900', textAlign: 'center' },
+  quickLabel: { marginLeft: 8, color: colors.text, fontSize: 10, fontWeight: '800' },
+  pressed: { opacity: 0.72, transform: [{ scale: 0.985 }] },
 });

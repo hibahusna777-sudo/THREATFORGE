@@ -1,62 +1,70 @@
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Link } from 'expo-router';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { Badge, Label, Panel, ProgressBar, Screen, SectionHeading, TeamMark } from '@/components/ForgeUI';
 import { colors } from '@/constants/Theme';
+import { useProgression } from '@/features/progression/ProgressionContext';
 
 const achievements = [
-  { initials: '01', title: 'First Steps', detail: 'Complete your first exercise', color: colors.blue },
-  { initials: 'FO', title: 'Forensic Eye', detail: 'Review an evidence scenario', color: colors.green },
-  { initials: 'CT', title: 'Cross-Team Thinker', detail: 'Explore three learning tracks', color: colors.purple },
+  { id: 'first-mission', initials: '★', title: 'First Mission', detail: 'Complete your first exercise', color: colors.blue },
+  { id: 'sharp-eye', initials: '⌕', title: 'Forensic Eye', detail: 'Review an evidence scenario', color: colors.green },
+  { id: 'case-closed', initials: '✓', title: 'Case Closed', detail: 'Complete both mobile missions', color: colors.purple },
 ];
 
 export default function ProfileScreen() {
   const { width } = useWindowDimensions();
   const isWide = width >= 760;
+  const progression = useProgression();
+  const level = Math.floor(progression.xp / 500) + 1;
+  const levelProgress = ((progression.xp % 500) / 500) * 100;
 
   return (
     <Screen
       eyebrow="OPERATOR RECORD"
       title="Profile"
-      description="A snapshot of your training progress. All profile details and achievements below are demo data.">
+      description="Your persistent THREATFORGE training profile.">
       <Panel style={styles.profileCard}>
         <View style={styles.identity}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>OP</Text>
+          <View style={[
+            styles.avatar,
+            progression.ownedItems.includes('premium-pass') && styles.avatarPremium,
+          ]}>
+            <Text style={styles.avatarMark}>TF</Text>
           </View>
           <View style={styles.identityCopy}>
-            <Label color={colors.purple}>DEMO OPERATOR</Label>
-            <Text style={styles.operatorName}>Alex Morgan</Text>
-            <Text style={styles.memberSince}>Training profile · Demo account</Text>
+            <Label color={colors.purple}>THREATFORGE OPERATOR</Label>
+            <Text style={styles.operatorName}>Husna</Text>
+            <Text style={styles.memberSince}>Local training profile · Saved on this device</Text>
           </View>
-          <Badge color={colors.purple}>LEVEL 08</Badge>
+          <Badge color={colors.purple}>LEVEL {level}</Badge>
         </View>
         <View style={styles.profileDivider} />
         <View style={styles.stats}>
-          <Stat label="EXPERIENCE" value="2,450" suffix="XP" />
+          <Stat label="EXPERIENCE" value={String(progression.xp)} suffix="XP" />
           <View style={styles.statDivider} />
-          <Stat label="MISSIONS" value="12" suffix="completed" />
+          <Stat label="MISSIONS" value={String(progression.completedMissions.length)} suffix="completed" />
           <View style={styles.statDivider} />
-          <Stat label="ACHIEVEMENTS" value="3" suffix="earned" />
+          <Stat label="ACHIEVEMENTS" value={String(progression.achievements.length)} suffix="earned" />
         </View>
       </Panel>
 
       <View style={[styles.progressGrid, isWide && styles.progressGridWide]}>
         <View style={styles.growthColumn}>
-          <SectionHeading title="Level progress" detail="DEMO DATA" />
+          <SectionHeading title="Level progress" detail="SAVED ON DEVICE" />
           <Panel style={styles.progressPanel}>
             <View style={styles.progressHeading}>
               <View>
-                <Label>LEVEL 08</Label>
+                <Label>LEVEL {level}</Label>
                 <Text style={styles.progressTitle}>Security Analyst</Text>
               </View>
-              <Text style={styles.xpValue}>2,450 <Text style={styles.xpUnit}>XP</Text></Text>
+              <Text style={styles.xpValue}>{progression.xp} <Text style={styles.xpUnit}>XP</Text></Text>
             </View>
-            <ProgressBar progress={68} color={colors.purple} />
-            <Text style={styles.progressCaption}>1,150 XP to Level 09</Text>
+            <ProgressBar progress={levelProgress} color={colors.purple} />
+            <Text style={styles.progressCaption}>{500 - (progression.xp % 500)} XP to Level {level + 1}</Text>
           </Panel>
         </View>
         <View style={styles.growthColumn}>
-          <SectionHeading title="Your focus" detail="DEMO TRACK" />
+          <SectionHeading title="Your focus" detail="TRAINING TRACK" />
           <Panel style={styles.focusPanel}>
             <TeamMark label="BT" color={colors.blue} size={42} />
             <View style={styles.focusCopy}>
@@ -68,20 +76,68 @@ export default function ProfileScreen() {
         </View>
       </View>
 
-      <SectionHeading title="Achievements" detail="3 DEMO BADGES" />
+      <SectionHeading title="Achievements" detail={`${progression.achievements.length} UNLOCKED`} />
       <View style={[styles.achievementList, isWide && styles.achievementListWide]}>
-        {achievements.map((achievement) => (
+        {achievements.map((achievement) => {
+          const earned = achievement.id === 'first-mission'
+            ? progression.completedMissions.length > 0
+            : achievement.id === 'sharp-eye'
+              ? progression.completedMissions.includes('Q01')
+              : progression.completedMissions.length >= 2;
+          return (
           <Panel key={achievement.title} style={[styles.achievementCard, isWide && styles.achievementCardWide]}>
             <TeamMark label={achievement.initials} color={achievement.color} size={42} />
             <View style={styles.achievementCopy}>
               <Text style={styles.achievementTitle}>{achievement.title}</Text>
               <Text style={styles.achievementDetail}>{achievement.detail}</Text>
             </View>
-            <Text style={[styles.earned, { color: achievement.color }]}>EARNED</Text>
+            <Text style={[styles.earned, { color: earned ? achievement.color : colors.muted }]}>
+              {earned ? 'EARNED' : 'LOCKED'}
+            </Text>
           </Panel>
-        ))}
+          );
+        })}
       </View>
+
+      <SectionHeading title="Quick access" detail="GAME MENUS" />
+      <View style={styles.quickAccess}>
+        <QuickAccess route="/mission-map" title="Mission Map" icon="⌖" />
+        <QuickAccess route="/achievements" title="All Achievements" icon="★" />
+        <QuickAccess route="/(tabs)/store" title="Field Store" icon="◈" />
+      </View>
+      {progression.ownedItems.length > 0 ? (
+        <>
+          <SectionHeading title="Your loadout" detail={`${progression.ownedItems.length} ITEMS`} />
+          <Panel style={styles.loadout}>
+            {progression.ownedItems.map((item) => (
+              <Badge key={item} color={item === 'premium-pass' ? colors.gold : colors.blue}>
+                {item.replace(/-/g, ' ').toUpperCase()}
+              </Badge>
+            ))}
+          </Panel>
+        </>
+      ) : null}
     </Screen>
+  );
+}
+
+function QuickAccess({
+  route,
+  title,
+  icon,
+}: {
+  route: '/mission-map' | '/achievements' | '/(tabs)/store';
+  title: string;
+  icon: string;
+}) {
+  return (
+    <Link href={route} asChild>
+      <Pressable style={({ pressed }) => [styles.quickAccessRow, pressed && { opacity: 0.72 }]}>
+        <Text style={styles.quickAccessIcon}>{icon}</Text>
+        <Text style={styles.quickAccessText}>{title}</Text>
+        <Text style={styles.quickAccessArrow}>›</Text>
+      </Pressable>
+    </Link>
   );
 }
 
@@ -110,9 +166,27 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: '#514470',
-    borderRadius: 18,
+    overflow: 'hidden',
+    borderRadius: 28,
     backgroundColor: '#28213A',
   },
+  avatarMark: { color: colors.blue, fontSize: 18, fontWeight: '900', letterSpacing: -0.5 },
+  avatarPremium: { borderWidth: 2, borderColor: colors.gold },
+  quickAccess: { gap: 8 },
+  quickAccessRow: {
+    minHeight: 48,
+    paddingHorizontal: 13,
+    borderRadius: 11,
+    borderWidth: 1,
+    borderColor: colors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+  },
+  quickAccessIcon: { width: 25, color: colors.blue, fontSize: 17, fontWeight: '900' },
+  quickAccessText: { flex: 1, color: colors.text, fontSize: 11, fontWeight: '800' },
+  quickAccessArrow: { color: colors.blue, fontSize: 22 },
+  loadout: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   avatarText: {
     color: colors.purple,
     fontSize: 17,
