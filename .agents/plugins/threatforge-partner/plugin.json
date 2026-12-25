@@ -1,0 +1,20 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "threatforge-partner",
+  "displayName": "THREATFORGE Development Partner",
+  "version": "1.0.0",
+  "description": "A cautious engineering partner for auditing, improving, testing, and preparing the canonical THREATFORGE Python/Pygame game for browser deployment.",
+  "suggestedPrompts": [
+    "Audit THREATFORGE read-only and report risks before changing anything.",
+    "Investigate this THREATFORGE bug, propose a minimal safe fix, then run relevant tests.",
+    "Verify the THREATFORGE browser build and prepare a deployment readiness report."
+  ],
+  "keywords": [
+    "threatforge",
+    "pygame",
+    "python",
+    "game-development",
+    "browser-build",
+    "testing"
+  ]
+}

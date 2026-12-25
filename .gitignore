@@ -100,3 +100,8 @@ htmlcov/
 
 # Local backup archives
 /browser-build-backup-*.zip
+
+# Additional generated mobile build previews
+/mobile-app/build-check/
+/mobile-app/dist-design/
+/mobile-app/dist-final/
