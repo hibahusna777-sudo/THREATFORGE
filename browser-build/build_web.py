@@ -90,6 +90,65 @@ def patch_index():
         if original in index_html:
             index_html = index_html.replace(original, replacement, 1)
 
+    # Use one mobile viewport declaration; pygbag may generate duplicate tags.
+    viewport_tag = (
+        '<meta name="viewport" content="width=device-width, initial-scale=1, '
+        'maximum-scale=1, user-scalable=no, viewport-fit=cover">'
+    )
+    index_html, viewport_count = re.subn(
+        r'\s*<meta name=.viewport.[^>]*>',
+        "",
+        index_html,
+    )
+    if viewport_count < 1:
+        raise RuntimeError("Could not find the generated viewport meta tag.")
+
+    charset_tag = '    <meta charset="UTF-8">'
+    if index_html.count(charset_tag) != 1:
+        raise RuntimeError("Unexpected HTML charset structure; no viewport patch made.")
+    index_html = index_html.replace(
+        charset_tag,
+        charset_tag + "\n    " + viewport_tag,
+        1,
+    )
+
+    mobile_css = """
+        /* THREATFORGE mobile browser sizing; preserve the 16:9 game canvas. */
+        html, body {
+            width: 100%;
+            height: 100%;
+            min-height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: #000;
+        }
+
+        body {
+            min-height: 100vh;
+            min-height: 100dvh;
+            touch-action: none;
+            overscroll-behavior: none;
+        }
+
+        canvas.emscripten:not([hidden]) {
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            position: fixed;
+            inset: 0;
+            touch-action: none;
+        }
+    """
+    style_end = "    </style>"
+    if index_html.count(style_end) != 1:
+        raise RuntimeError("Unexpected HTML style block; no CSS patch made.")
+    index_html = index_html.replace(
+        style_end,
+        mobile_css + "\\n" + style_end,
+        1,
+    )
+
     required_settings = (
         'src="runtime/0.9.3/pythons.js"',
         'src="runtime/0.9.3/empty.html"',
