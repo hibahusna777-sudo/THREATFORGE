@@ -1,7 +1,235 @@
-﻿<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"><title>THREATFORGE</title><link rel="stylesheet" href="style.css"></head><body>
-<header id="topbar" class="hidden"><div class="logo">THREATFORGE</div><div class="stats"><span class="badge" id="hdr-user">AGENT</span><span class="badge" id="hdr-xp">0 XP</span><button class="btn btn-outline" style="padding:4px 10px;font-size:0.78rem;" onclick="toggleLang()">UR / EN</button></div></header>
-<div id="screen-login" class="container"><div class="login-box"><img src="assets/nova.png" alt="NOVA" style="width:84px;height:84px;border-radius:50%;border:2px solid #00f0ff;margin-bottom:10px;object-fit:cover;"><h1>THREATFORGE</h1><p>Think Like an Attacker. Defend Like a Pro.</p><input type="text" id="player-input" placeholder="Enter Player ID (3-20 chars)" maxlength="20"><div style="display:flex;gap:8px;"><button class="btn btn-purple" style="flex:1;" onclick="createOrLogin()">CREATE ID</button><button class="btn btn-cyan" style="flex:1;" onclick="createOrLogin()">START PLAY</button></div><div id="login-err" style="color:#ff2a5f;font-size:0.8rem;margin-top:8px;"></div><div class="saved-list" id="saved-ids"></div></div></div>
-<div id="screen-home" class="container hidden"><div class="nova-banner"><img src="assets/nova.png" alt="NOVA-07"><div><div class="nova-title">NOVA-07 // AI MENTOR ONLINE</div><div class="nova-msg" id="nova-text">Welcome Agent! Select a division below.</div></div></div><div class="grid" id="menu-grid"></div></div>
-<div id="screen-mission" class="container hidden"><div style="display:flex;justify-content:space-between;align-items:center;"><h2 id="m-title" style="color:#00f0ff;font-size:1.1rem;">MISSION</h2><button class="btn btn-outline" onclick="goHome()">BACK</button></div><div class="nova-banner"><img src="assets/nova.png" alt="NOVA"><div class="nova-msg" id="m-hint"></div></div><div class="terminal-wrap"><div class="term-log" id="term-log"></div><div class="chips" id="cmd-chips"></div><div class="cmd-row"><input type="text" id="cmd-input" placeholder="Type command..." onkeydown="if(event.key==='Enter')runCmd()"><button class="btn btn-cyan" onclick="runCmd()">RUN</button></div></div></div>
-<div id="screen-store" class="container hidden"><div style="display:flex;justify-content:space-between;align-items:center;"><h2 style="color:#00f0ff;">FIELD STORE</h2><button class="btn btn-outline" onclick="goHome()">BACK</button></div><div class="grid" id="store-grid"></div></div>
-<script src="app.js"></script></body></html>
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>THREATFORGE 2030</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- LOGIN OVERLAY -->
+<div id="screen-login" class="login-wrap">
+  <div class="login-card">
+    <img src="assets/nova.png" alt="NOVA" class="login-nova">
+    <div class="brand-title">THREATFORGE <span>2030</span></div>
+    <p class="sub">Together for a Safer Digital World</p>
+    <input type="text" id="player-input" placeholder="Enter Agent ID (e.g. HIBA)" maxlength="20">
+    <div class="btn-row">
+      <button class="btn-gold" onclick="createOrLogin()">DEPLOY AGENT &gt;</button>
+    </div>
+    <div id="login-err" class="err"></div>
+    <div id="saved-ids" class="chips"></div>
+  </div>
+</div>
+
+<!-- MAIN 2030 HUD -->
+<div id="hud-app" class="hud hidden">
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand-box">
+      <div class="tf-hex">TF</div>
+      <div>
+        <div class="tf-name">THREATFORGE</div>
+        <div class="tf-yr">—— 2030 ——</div>
+      </div>
+    </div>
+
+    <div class="center-nav">
+      <div class="mode-pills">
+        <span class="pill p-cyan" onclick="switchTab('academy')">🛡 LEARN</span>
+        <span class="pill p-purple" onclick="switchTab('forensics')">🔍 INVESTIGATE</span>
+        <span class="pill p-green" onclick="switchTab('blue')">🛡 DEFEND</span>
+      </div>
+      <nav class="main-tabs">
+        <button class="tab active" data-tab="home" onclick="switchTab('home')">🏠 Home</button>
+        <button class="tab" data-tab="missions" onclick="switchTab('missions')">🎯 Missions</button>
+        <button class="tab" data-tab="academy" onclick="switchTab('academy')">🎓 Academy</button>
+        <button class="tab" data-tab="teams" onclick="switchTab('teams')">👥 Teams</button>
+        <button class="tab" data-tab="achievements" onclick="switchTab('achievements')">🏆 Achievements</button>
+        <button class="tab" data-tab="store" onclick="switchTab('store')">🛒 Store</button>
+        <button class="tab" data-tab="settings" onclick="switchTab('settings')">⚙ Settings</button>
+      </nav>
+    </div>
+
+    <div class="profile-pill">
+      <img src="assets/nova.png" alt="Avatar">
+      <div>
+        <div class="p-name" id="hdr-user">HIBA</div>
+        <div class="p-sub">Cyber Analyst • Level <span id="hdr-lvl">1</span></div>
+        <div class="p-xp">XP <span id="hdr-xp">850</span> / 1000</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- HOME TAB (EXACT 2030 TACTICAL GRID) -->
+  <main id="tab-home" class="grid-2030">
+    <!-- LEFT HERO: NOVA + SIDE MENU -->
+    <section class="panel nova-hero">
+      <div class="side-rail">
+        <button onclick="switchTab('settings')">👤 Profile</button>
+        <button onclick="switchTab('store')">🎒 Loadout</button>
+        <button onclick="switchTab('store')">🛒 Store</button>
+        <button onclick="switchTab('settings')">⚙ Settings</button>
+        <button onclick="logout()">🔄 Change Player</button>
+      </div>
+      <img src="assets/nova.png" alt="NOVA Mentor" class="nova-full">
+    </section>
+
+    <!-- TOP MIDDLE: NOVA MENTOR + HOLO GLOBE -->
+    <section class="mid-top">
+      <div class="panel nova-card">
+        <div class="nova-head">
+          <h2>NOVA</h2>
+          <span class="dots">••••••••</span>
+        </div>
+        <div class="nova-role">Your AI Mentor</div>
+        <div class="instr-lbl" id="instr-idx">INSTRUCTION 1 OF 3</div>
+        <p class="instr-txt" id="nova-text">Continue Investigation takes you back to a paused mission. Its timer waits for you.</p>
+        <button class="btn-blue-wide" onclick="openLab('red')">Start Campaign &gt;</button>
+        <div class="btn-row">
+          <button class="btn-dark" onclick="nextTip()">Next Tip</button>
+          <button class="btn-dark" id="lang-btn" onclick="toggleLang()">Roman Urdu</button>
+        </div>
+      </div>
+
+      <div class="holo-stage">
+        <div class="globe-ring">
+          <div class="globe-core"></div>
+          <div class="scan-line"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOP RIGHT: MISSION 03 RECON HAWK -->
+    <section class="panel mission-card">
+      <div class="m-top">
+        <div>
+          <h3 id="active-m-title">Mission 03</h3>
+          <div class="m-sub" id="active-m-sub">Recon Hawk</div>
+          <span class="tag-std">Standard</span>
+        </div>
+        <div class="timer-box">
+          <div class="t-lbl">🕒 Time Limit</div>
+          <div class="t-val" id="timer-val">10:00</div>
+        </div>
+      </div>
+      <p class="m-desc" id="active-m-desc">RedHawk gathers public information about a target. It runs here against a fictional company so you can see what an attacker learns before any intrusion.</p>
+      <div class="obj-title">Mission Objectives:</div>
+      <ul class="obj-list" id="obj-list">
+        <li>◎ Start recon on the target</li>
+        <li>◎ Run the DNS module</li>
+        <li>◎ Run the ports module</li>
+        <li>◎ Harden the SPF record</li>
+      </ul>
+      <button class="btn-gold" onclick="openLab('red')">Deploy Mission &gt;</button>
+    </section>
+
+    <!-- BOTTOM ROW: 4 CARDS -->
+    <section class="bottom-4">
+      <!-- 1. CASE OVERVIEW -->
+      <div class="panel">
+        <h4 class="p-title">Case Overview</h4>
+        <div class="case-row">
+          <img src="assets/team_forensics.png" alt="Case" class="case-icon">
+          <div>
+            <div class="c-org">Northstar Technologies</div>
+            <div class="c-id">Case ID: NT-2030-003</div>
+            <div class="c-stat">Status: <span class="badge-green">Ready</span></div>
+            <div class="c-threat">Threat Level: <span class="bars">▮▮▯▯</span> <b style="color:#ff5252;">Low</b></div>
+            <div class="c-net">Network: Corporate (fictional)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. INVESTIGATION WORKSPACE -->
+      <div class="panel">
+        <div class="ws-head">
+          <h4 class="p-title">Investigation Workspace</h4>
+          <div class="ws-tabs">
+            <span class="wt active" onclick="setWs(this,'Assets')">Assets</span>
+            <span class="wt" onclick="setWs(this,'Evidence')">Evidence</span>
+            <span class="wt" onclick="setWs(this,'Logs')">Logs</span>
+            <span class="wt" onclick="setWs(this,'Network')">Network</span>
+          </div>
+        </div>
+        <div class="ws-body">
+          <div class="net-map">
+            <div class="node">🖥</div>
+            <div class="shield-node">🛡</div>
+            <div class="node">🗄</div>
+          </div>
+          <div class="ws-checks">
+            <div>◎ Scan Systems</div>
+            <div>◎ Analyze Logs</div>
+            <div>◎ Check Connections</div>
+            <div>◎ Find Breach Point</div>
+            <button class="btn-sm-cyan" onclick="openLab('forensics')">Open Lab &gt;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. YOUR PROGRESS -->
+      <div class="panel prog-panel">
+        <h4 class="p-title">Your Progress</h4>
+        <div class="lvl-ring">
+          <span>Level</span>
+          <b id="ring-lvl">1</b>
+        </div>
+        <div class="xp-bar"><span id="xp-val">850</span> / 1000 XP</div>
+        <div class="prog-meta">🪙 Credits: <b id="cred-val">85</b></div>
+        <div class="prog-meta">🏆 Achievements: <b>3 / 12</b></div>
+      </div>
+
+      <!-- 4. QUICK TOOLS -->
+      <div class="panel">
+        <h4 class="p-title">Quick Tools</h4>
+        <div class="tools-list">
+          <button onclick="openLab('academy')">🌐 DNS Lookup</button>
+          <button onclick="openLab('red')">🔎 WHOIS Lookup</button>
+          <button onclick="openLab('blue')">📄 Log Analyzer</button>
+          <button onclick="openLab('purple')">🕸 Network Map</button>
+          <button onclick="openLab('forensics')">📋 Report Builder</button>
+        </div>
+        <button class="btn-purple-wide" onclick="openLab('forensics')">Continue Investigation &gt;</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- INTERACTIVE LAB / TERMINAL MODAL -->
+  <div id="lab-modal" class="modal hidden">
+    <div class="modal-box">
+      <div class="m-head">
+        <h3 id="lab-title">TACTICAL TERMINAL</h3>
+        <button class="btn-dark" onclick="closeLab()">✕ Close</button>
+      </div>
+      <div class="lab-hint" id="lab-hint"></div>
+      <div class="term-log" id="term-log"></div>
+      <div class="chips" id="cmd-chips"></div>
+      <div class="cmd-row">
+        <input type="text" id="cmd-input" placeholder="Enter command..." onkeydown="if(event.key==='Enter')runCmd()">
+        <button class="btn-gold" onclick="runCmd()">EXECUTE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECONDARY TABS VIEW -->
+  <main id="tab-sub" class="sub-view hidden">
+    <div class="panel">
+      <div class="m-head">
+        <h2 id="sub-title" style="color:#00f0ff;">DIVISION</h2>
+        <button class="btn-dark" onclick="switchTab('home')">← Back to HUD</button>
+      </div>
+      <div id="sub-content" class="sub-grid"></div>
+    </div>
+  </main>
+
+  <footer class="hud-foot">
+    <span>🏆 Your Achievements: <b>3 Achievements Unlocked</b></span>
+    <span>Together for a Safer Digital World</span>
+  </footer>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
